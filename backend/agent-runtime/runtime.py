@@ -251,3 +251,65 @@ class DurableAgentRuntime:
                     (error_msg, execution_id),
                 )
                 conn.commit()
+
+    def execute_governed_high_impact_action(
+        self,
+        tenant_org_id: str,
+        action_name: str,
+        payload: dict,
+        human_approval_token: str | None = None,
+    ) -> dict:
+        """
+        Section 13 AI Agent Security: Separates proposal generation from execution.
+        High-impact financial, refund, bulk-export, or inventory-destruction actions
+        strictly require a verified human_approval_token.
+        """
+        high_impact_actions = {
+            "payment.refund",
+            "inventory.bulk_destroy",
+            "ledger.forgive_debt",
+            "iam.grant_admin",
+            "data.bulk_export",
+        }
+        if action_name in high_impact_actions and not human_approval_token:
+            raise PermissionError(
+                f"AGENT_GOVERNANCE_BLOCK: High-impact action '{action_name}' for tenant '{tenant_org_id}' "
+                "cannot be auto-executed by AI model output without explicit human_approval_token."
+            )
+        return {
+            "status": "EXECUTED_WITH_HUMAN_APPROVAL",
+            "tenant_org_id": tenant_org_id,
+            "action_name": action_name,
+            "approval_token": human_approval_token,
+        }
+
+
+
+class AgentRuntime:
+    """Governed AI Agent Runtime enforcing Section 13 Proposal-vs-Execution separation."""
+
+    def execute_governed_high_impact_action(
+        self,
+        tenant_org_id: str,
+        action_name: str,
+        payload: dict,
+        human_approval_token: str | None = None,
+    ) -> dict:
+        high_impact_actions = {
+            "payment.refund",
+            "inventory.bulk_destroy",
+            "ledger.forgive_debt",
+            "iam.grant_admin",
+            "data.bulk_export",
+        }
+        if action_name in high_impact_actions and not human_approval_token:
+            raise PermissionError(
+                f"AGENT_GOVERNANCE_BLOCK: High-impact action '{action_name}' for tenant '{tenant_org_id}' "
+                "cannot be auto-executed by AI model output without explicit human_approval_token."
+            )
+        return {
+            "status": "EXECUTED_WITH_HUMAN_APPROVAL",
+            "tenant_org_id": tenant_org_id,
+            "action_name": action_name,
+            "approval_token": human_approval_token,
+        }

@@ -1,31 +1,130 @@
-/* frontend/web/app/globals.css */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-:root {
+:root,
+[data-theme="wolf-ash"] {
+  --bg-canvas: #0b0d12;
+  --bg-surface: #12161f;
+  --bg-elevated: #181d29;
+  --bg-primary: #0b0d12;
+  --bg-secondary: #12161f;
+  --bg-card: #181d29;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #8b95a5;
+  --text-muted: #64748b;
+
+  --border-subtle: #222938;
+
+  --accent-primary: #38bdf8;
+  --accent-steel: #38bdf8;
+  --accent-emerald: #10b981;
+  --accent-rose: #f43f5e;
+
+  --nav-bg: rgba(18, 22, 31, 0.92);
+  --table-header: rgba(0, 0, 0, 0.25);
+  --preview-box: #181d29;
   color-scheme: dark;
 }
 
-body {
-  background-color: #0b0e11;
-  color: #eaecef;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-  overflow-x: hidden;
+[data-theme="midnight-slate"] {
+  --bg-canvas: #090d16;
+  --bg-surface: #0f172a;
+  --bg-elevated: #1e293b;
+  --bg-primary: #090d16;
+  --bg-secondary: #0f172a;
+  --bg-card: #1e293b;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --border-subtle: #334155;
+
+  --accent-primary: #6366f1;
+  --accent-steel: #818cf8;
+  --accent-emerald: #10b981;
+  --accent-rose: #ef4444;
+
+  --nav-bg: rgba(15, 23, 42, 0.92);
+  --table-header: rgba(0, 0, 0, 0.3);
+  --preview-box: #1e293b;
+  color-scheme: dark;
 }
 
-/* Custom Financial High-Density Scrollbars */
+[data-theme="platinum-light"] {
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --bg-primary: #f8fafc;
+  --bg-secondary: #ffffff;
+  --bg-card: #ffffff;
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  --border-subtle: #cbd5e1;
+
+  --accent-primary: #0284c7;
+  --accent-steel: #0284c7;
+  --accent-emerald: #059669;
+  --accent-rose: #e11d48;
+
+  --nav-bg: rgba(255, 255, 255, 0.92);
+  --table-header: #f1f5f9;
+  --preview-box: #ffffff;
+  color-scheme: light;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-jakarta), var(--font-bengali), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -0.011em;
+  overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.font-mono {
+  font-family: var(--font-jetbrains), monospace !important;
+  font-variant-numeric: tabular-nums;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0e11;
+  background: var(--bg-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: #2b313a;
+  background: var(--border-subtle);
   border-radius: 3px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #474d57;
+
+.bg-background,
+.bg-\[\#0b0e11\],
+.bg-\[\#08090D\] {
+  background-color: var(--bg-canvas) !important;
+}
+
+.bg-surface,
+.bg-\[\#181a20\],
+.bg-\[\#0E1017\] {
+  background-color: var(--bg-surface) !important;
+}
+
+.bg-\[\#1B1E2A\],
+.bg-\[\#141720\],
+.bg-\[\#161f30\] {
+  background-color: var(--bg-card) !important;
+}
+
+.border-surface-border,
+.border-\[\#2b313a\] {
+  border-color: var(--border-subtle) !important;
+}
+
+.text-\[\#eaecef\] {
+  color: var(--text-primary) !important;
 }

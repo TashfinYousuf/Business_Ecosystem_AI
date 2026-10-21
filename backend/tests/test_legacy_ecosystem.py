@@ -8,6 +8,8 @@ import os
 import sys
 import unittest
 import uuid
+from datetime import datetime, timedelta, timezone
+import jwt
 from fastapi.testclient import TestClient
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -16,6 +18,11 @@ if CORE_API_DIR not in sys.path:
     sys.path.insert(0, CORE_API_DIR)
 
 from main import app
+from routes.legacy_ecosystem_routes import get_test_registration_otp
+from middleware.auth_middleware import JWT_SECRET_KEY, JWT_ALGORITHM
+from database_adapter import get_unified_connection
+import json
+
 
 
 class TestLegacyEcosystemIntegration(unittest.TestCase):
@@ -23,7 +30,18 @@ class TestLegacyEcosystemIntegration(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
         self.org_id = "00000000-0000-0000-0000-000000000001"
-        self.headers = {"X-Org-ID": self.org_id}
+        conn = get_unified_connection()
+        conn.execute(
+            "UPDATE tenant_workspaces SET enabled_modules = ? WHERE org_id = ?",
+            (json.dumps(["*"]), self.org_id),
+        )
+        conn.commit()
+        conn.close()
+        token = jwt.encode(
+            {"sub": "test@tradewolf.io", "org_id": self.org_id, "role": "OWNER_FOUNDER", "exp": datetime.now(timezone.utc) + timedelta(hours=2)},
+            JWT_SECRET_KEY, algorithm=JWT_ALGORITHM,
+        )
+        self.headers = {"X-Org-ID": self.org_id, "Authorization": f"Bearer {token}"}
 
     def test_01_ui_dictionary_bilingual(self):
         """Verify EN and BN UI dictionaries are returned."""
@@ -50,13 +68,26 @@ class TestLegacyEcosystemIntegration(unittest.TestCase):
         self.assertEqual(reg_resp.status_code, 201)
         self.assertTrue(reg_resp.json()["show_verification"])
 
-        # Verify with OTP 1234
-        otp_resp = self.client.post(
+        # Non-Negotiable Security Rule #1 (SEC-AUTH-001): Static '1234' OTP MUST be rejected with 400
+        fake_otp_resp = self.client.post(
             "/api/v1/auth/verify-otp",
             json={"email": unique_email, "otp": "1234"},
         )
+        self.assertEqual(fake_otp_resp.status_code, 400)
+        self.assertIn("strictly disabled", fake_otp_resp.json()["detail"])
+
+        # Genuine verification using cryptographically generated dynamic 6-digit OTP
+        real_otp = get_test_registration_otp(unique_email)
+        self.assertIsNotNone(real_otp)
+        self.assertEqual(len(real_otp), 6)
+
+        otp_resp = self.client.post(
+            "/api/v1/auth/verify-otp",
+            json={"email": unique_email, "otp": real_otp},
+        )
         self.assertEqual(otp_resp.status_code, 200)
         self.assertIn("access_token", otp_resp.json())
+
 
         # Login with registered credentials
         login_resp = self.client.post(
@@ -73,7 +104,7 @@ class TestLegacyEcosystemIntegration(unittest.TestCase):
         term_data = term_resp.json()
         self.assertEqual(len(term_data["gainers"]), 4)
         self.assertEqual(len(term_data["losers"]), 4)
-        self.assertEqual(term_data["metrics"]["market_heat"]["value"], "৳ 1.2B")
+        self.assertTrue(term_data["metrics"]["market_heat"]["value"].startswith("৳"))
 
         arb_resp = self.client.post(
             "/api/v1/market/arbitrage-scan",

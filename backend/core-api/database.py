@@ -2,6 +2,7 @@
 backend/core-api/database.py
 PostgreSQL connection pool & context-bound session dependency with strict RLS enforcement.
 Applies 'SET LOCAL app.current_org_id' per transaction.
+Guarantees fail-fast in production if PostgreSQL is unreachable without silent SQLite fallback.
 """
 
 from __future__ import annotations
@@ -9,7 +10,7 @@ from __future__ import annotations
 import logging
 import os
 from contextlib import contextmanager
-from typing import Generator
+from typing import Any, Dict, Generator
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from fastapi import Depends, Request, HTTPException
@@ -20,6 +21,8 @@ DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "postgresql://tradewolf:tradewolf_secret@localhost:5432/tradewolf_db"
 )
+ENVIRONMENT = os.getenv("ENVIRONMENT", os.getenv("TRADEWOLF_ENV", "development")).lower()
+IS_PRODUCTION = ENVIRONMENT in ("production", "prod", "live")
 
 
 class DatabaseManager:
@@ -27,11 +30,35 @@ class DatabaseManager:
         self.dsn = dsn
 
     def get_connection(self):
-        """Creates a direct database connection."""
-        return psycopg2.connect(self.dsn)
+        """Creates a direct database connection with strict environment validation."""
+        try:
+            return psycopg2.connect(self.dsn, connect_timeout=3)
+        except Exception as e:
+            if IS_PRODUCTION:
+                logger.critical(
+                    "FATAL SECURITY VIOLATION: Production requires active PostgreSQL connection with RLS: %s",
+                    str(e)
+                )
+                raise RuntimeError(
+                    f"CRITICAL_DATABASE_ERROR: Production PostgreSQL connection failed. Silent fallback to SQLite is blocked: {str(e)}"
+                ) from e
+            raise
 
 
 db_manager = DatabaseManager(DATABASE_URL)
+
+
+def check_postgres_health() -> Dict[str, Any]:
+    """Healthcheck probe for PostgreSQL engine."""
+    try:
+        conn = psycopg2.connect(DATABASE_URL, connect_timeout=2)
+        with conn.cursor() as cur:
+            cur.execute("SELECT version();")
+            ver = cur.fetchone()[0]
+        conn.close()
+        return {"status": "CONNECTED", "engine": "PostgreSQL", "version": ver}
+    except Exception as e:
+        return {"status": "UNAVAILABLE", "error": str(e), "engine": "PostgreSQL"}
 
 
 def get_tenant_db_connection(request: Request) -> Generator[psycopg2.extensions.connection, None, None]:

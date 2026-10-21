@@ -35,7 +35,7 @@ export default function OrderInboxLedgerPage() {
   const [audioFileName, setAudioFileName] = useState("");
   const [isRecording, setIsRecording] = useState(false);
   const [hasVoicePayload, setHasVoicePayload] = useState(false);
-  const [whatsappText, setWhatsappText] = useState("Sold 5 AirPods to Tuhin Bhai at 600 tk paid 1000");
+  const [whatsappText, setWhatsappText] = useState("");
   const [extracting, setExtracting] = useState(false);
 
   // Review & Edit Extracted Order State (temp_order from app.py lines 1236-1275)

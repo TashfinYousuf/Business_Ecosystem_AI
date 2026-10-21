@@ -87,3 +87,7 @@ def decode_access_token(token: str) -> TokenPayload:
         role=payload.get("role", "OWNER"),
         exp=payload["exp"],
     )
+
+# PRODUCTION_SECRET_ENFORCEMENT (SEC-CRYPTO-006)
+if os.getenv("ENVIRONMENT", "development").lower() == "production" and SECRET_KEY == "tradewolf-super-secret-jwt-hmac-key-change-in-production":
+    raise RuntimeError("CRITICAL SECURITY BLOCK: Default JWT SECRET_KEY is forbidden in production environment.")

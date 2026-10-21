@@ -1,0 +1,26 @@
+{
+  "name": "Trade Wolf OS — Powered by AEGIS-X-SENTINEL",
+  "short_name": "Trade Wolf OS",
+  "description": "Industry-Adaptive Modular Business Operating System & Security Platform",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "categories": ["business", "finance", "productivity", "security"],
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

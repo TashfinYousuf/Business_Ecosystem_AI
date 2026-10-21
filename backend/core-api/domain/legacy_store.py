@@ -11,6 +11,7 @@ import logging
 import os
 import shutil
 import sqlite3
+from database_adapter import get_unified_connection
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -44,82 +45,17 @@ def get_db_path() -> str:
 
 
 def init_db() -> None:
-    """Initializes all legacy tables and ensures schema columns exist."""
-    db_path = get_db_path()
-    conn = sqlite3.connect(db_path)
-    c = conn.cursor()
-
-    # 1. Users table (with phone & is_verified auto-fix from app.py)
-    c.execute(
-        """CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT,
-            email TEXT UNIQUE,
-            phone TEXT,
-            password_hash TEXT,
-            is_verified INTEGER DEFAULT 0
-        )"""
-    )
+    """Initializes all legacy tables cleanly via unified database adapter without runtime ALTER TABLE mutations."""
     try:
-        c.execute("ALTER TABLE users ADD COLUMN phone TEXT")
-    except Exception:
-        pass
-    try:
-        c.execute("ALTER TABLE users ADD COLUMN is_verified INTEGER DEFAULT 0")
-    except Exception:
-        pass
-
-    # 2. Memo tracker table (Scanner & Incoming Wholesale Stock)
-    c.execute(
-        """CREATE TABLE IF NOT EXISTS memo_tracker (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            product_name TEXT,
-            price REAL,
-            status TEXT,
-            scan_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )"""
-    )
-
-    # 3. Sales ledger table (WhatsApp Order Inbox & Customer Dues)
-    c.execute(
-        """CREATE TABLE IF NOT EXISTS sales_ledger (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            customer TEXT,
-            item TEXT,
-            qty INTEGER,
-            unit_price REAL,
-            total_bill REAL,
-            paid REAL,
-            due REAL,
-            sale_date TEXT,
-            date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )"""
-    )
-    try:
-        c.execute("ALTER TABLE sales_ledger ADD COLUMN sale_date TEXT")
-    except Exception:
-        pass
-    try:
-        c.execute("ALTER TABLE sales_ledger ADD COLUMN date TEXT")
-    except Exception:
-        pass
-
-    # 4. Price history table
-    c.execute(
-        """CREATE TABLE IF NOT EXISTS price_history (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            date TEXT,
-            product_name TEXT,
-            price REAL
-        )"""
-    )
-
-    conn.commit()
-    conn.close()
+        from database_adapter import init_database_schema, get_sqlite_connection
+        init_database_schema()
+    except Exception as e:
+        logger.warning("Database schema init delegated: %s", e)
 
 
 # Ensure DB is initialized on module load
 init_db()
+
 
 
 def _hash_password(password: str) -> str:
@@ -146,7 +82,7 @@ def _verify_password(password: str, stored_hash: str) -> bool:
 # =====================================================================
 def register_user(username: str, email: str, phone: str, password: str) -> bool:
     init_db()
-    conn = sqlite3.connect(get_db_path())
+    conn = get_unified_connection(get_db_path())
     cursor = conn.cursor()
     hashed = _hash_password(password)
     try:
@@ -165,7 +101,7 @@ def register_user(username: str, email: str, phone: str, password: str) -> bool:
 
 def verify_and_login_user(email: str, password: str) -> Dict[str, Any]:
     init_db()
-    conn = sqlite3.connect(get_db_path())
+    conn = get_unified_connection(get_db_path())
     cursor = conn.cursor()
     cursor.execute("SELECT id, username, password_hash, phone, is_verified FROM users WHERE email=?", (email,))
     user = cursor.fetchone()
@@ -185,7 +121,7 @@ def verify_and_login_user(email: str, password: str) -> Dict[str, Any]:
 
 def verify_account(email: str) -> Optional[Dict[str, Any]]:
     init_db()
-    conn = sqlite3.connect(get_db_path())
+    conn = get_unified_connection(get_db_path())
     cursor = conn.cursor()
     cursor.execute("UPDATE users SET is_verified = 1 WHERE email=?", (email,))
     conn.commit()
@@ -207,7 +143,7 @@ def verify_account(email: str) -> Optional[Dict[str, Any]]:
 # =====================================================================
 def insert_price_data(product_name: str, price: float) -> None:
     init_db()
-    conn = sqlite3.connect(get_db_path())
+    conn = get_unified_connection(get_db_path())
     cursor = conn.cursor()
     today_date = datetime.now().strftime("%Y-%m-%d")
     cursor.execute(
@@ -225,7 +161,7 @@ def insert_price_data(product_name: str, price: float) -> None:
 
 def get_price_history(product_name: str) -> List[Dict[str, Any]]:
     init_db()
-    conn = sqlite3.connect(get_db_path())
+    conn = get_unified_connection(get_db_path())
     cursor = conn.cursor()
     cursor.execute(
         "SELECT date, price FROM price_history WHERE product_name = ? ORDER BY date ASC",
@@ -241,7 +177,7 @@ def get_price_history(product_name: str) -> List[Dict[str, Any]]:
 # =====================================================================
 def insert_memo_data(product_name: str, price: float, status: str = "Stock Added") -> None:
     init_db()
-    conn = sqlite3.connect(get_db_path())
+    conn = get_unified_connection(get_db_path())
     c = conn.cursor()
     current_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     c.execute(
@@ -258,7 +194,7 @@ def commit_inventory_items(items: List[Dict[str, Any]]) -> int:
     Inserts 1 row per unit quantity exactly as in legacy-streamlit-mvp/app.py lines 525-531.
     """
     init_db()
-    conn = sqlite3.connect(get_db_path())
+    conn = get_unified_connection(get_db_path())
     c = conn.cursor()
     current_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     total_units_added = 0
@@ -282,7 +218,7 @@ def commit_inventory_items(items: List[Dict[str, Any]]) -> int:
 def get_scanned_products() -> List[str]:
     init_db()
     try:
-        conn = sqlite3.connect(get_db_path())
+        conn = get_unified_connection(get_db_path())
         c = conn.cursor()
         c.execute("SELECT DISTINCT product_name FROM memo_tracker WHERE product_name IS NOT NULL AND product_name != 'Unknown'")
         products = [row[0] for row in c.fetchall() if row[0]]
@@ -295,7 +231,7 @@ def get_scanned_products() -> List[str]:
 def get_product_history(product_name: str) -> List[Dict[str, Any]]:
     init_db()
     try:
-        conn = sqlite3.connect(get_db_path())
+        conn = get_unified_connection(get_db_path())
         c = conn.cursor()
         c.execute(
             "SELECT scan_date, price, status FROM memo_tracker WHERE product_name = ? ORDER BY scan_date ASC",
@@ -314,7 +250,7 @@ def get_product_history(product_name: str) -> List[Dict[str, Any]]:
 def get_live_terminal_data() -> List[Dict[str, Any]]:
     init_db()
     try:
-        conn = sqlite3.connect(get_db_path())
+        conn = get_unified_connection(get_db_path())
         c = conn.cursor()
         c.execute(
             """
@@ -342,7 +278,7 @@ def get_live_terminal_data() -> List[Dict[str, Any]]:
 def get_trust_scores() -> List[Dict[str, Any]]:
     init_db()
     try:
-        conn = sqlite3.connect(get_db_path())
+        conn = get_unified_connection(get_db_path())
         c = conn.cursor()
         c.execute(
             """
@@ -376,7 +312,7 @@ def get_market_sentiment(product_name: str) -> str:
 def get_live_inventory() -> List[Dict[str, Any]]:
     init_db()
     try:
-        conn = sqlite3.connect(get_db_path())
+        conn = get_unified_connection(get_db_path())
         c = conn.cursor()
         c.execute(
             """
@@ -412,7 +348,7 @@ def get_wallet_inventory() -> List[Dict[str, Any]]:
     """
     init_db()
     try:
-        conn = sqlite3.connect(get_db_path())
+        conn = get_unified_connection(get_db_path())
         c = conn.cursor()
         c.execute("SELECT product_name, price, status, scan_date FROM memo_tracker")
         memo_rows = c.fetchall()
@@ -453,7 +389,7 @@ def get_wallet_inventory() -> List[Dict[str, Any]]:
 # =====================================================================
 def clean_garbage_data() -> None:
     init_db()
-    conn = sqlite3.connect(get_db_path())
+    conn = get_unified_connection(get_db_path())
     c = conn.cursor()
     c.execute(
         "DELETE FROM sales_ledger WHERE customer IS NULL OR item IS NULL OR customer = 'None' OR customer = 'nan'"
@@ -485,7 +421,7 @@ def record_new_sale(
 ) -> int:
     """Saves validated customer order to sales_ledger and returns the inserted row id."""
     init_db()
-    conn = sqlite3.connect(get_db_path())
+    conn = get_unified_connection(get_db_path())
     c = conn.cursor()
     sale_date = datetime.now().strftime("%Y-%m-%d %H:%M")
     c.execute(
@@ -506,7 +442,7 @@ def get_all_sales() -> Dict[str, Any]:
     """
     init_db()
     clean_garbage_data()
-    conn = sqlite3.connect(get_db_path())
+    conn = get_unified_connection(get_db_path())
     c = conn.cursor()
     c.execute(
         "SELECT id, customer, item, qty, unit_price, total_bill, paid, due, sale_date, date FROM sales_ledger ORDER BY id DESC"

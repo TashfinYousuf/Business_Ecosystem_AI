@@ -8,15 +8,36 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 const DEFAULT_ORG_ID = "00000000-0000-0000-0000-000000000001";
 
+function getActiveOrgContext(): { orgId: string; token: string | null } {
+  if (typeof window === "undefined") {
+    return { orgId: DEFAULT_ORG_ID, token: null };
+  }
+  try {
+    const raw = localStorage.getItem("tw_session_token") || localStorage.getItem("tw_workspace_lock");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        orgId: parsed.org_id || DEFAULT_ORG_ID,
+        token: parsed.token || localStorage.getItem("tw_access_token") || null,
+      };
+    }
+  } catch {
+    // Ignore storage parse errors
+  }
+  return { orgId: DEFAULT_ORG_ID, token: null };
+}
+
 async function apiFetch<T>(
   endpoint: string,
   options: RequestInit = {},
   fallbackFn: () => T | Promise<T>
 ): Promise<T> {
   try {
+    const { orgId, token } = getActiveOrgContext();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      "X-Org-ID": DEFAULT_ORG_ID,
+      "X-Org-ID": orgId,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers as Record<string, string>),
     };
 
@@ -38,6 +59,7 @@ async function apiFetch<T>(
   }
   return fallbackFn();
 }
+
 
 // Local storage helper for offline/standalone persistence of memos & sales ledger
 function getLocalStore<T>(key: string, defaultVal: T): T {

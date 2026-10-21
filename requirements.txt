@@ -149,7 +149,7 @@ Pygments==2.20.0
 PyJWT==2.15.1
 pymongo==4.18.3
 pyparsing==3.3.2
-PyPDF2==3.0.1
+pypdf==3.0.1
 PyPika==0.51.1
 pyproject_hooks==1.2.0
 python-dateutil==2.9.0.post0

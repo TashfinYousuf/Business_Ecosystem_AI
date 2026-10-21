@@ -30,6 +30,10 @@ class GatewayResponse:
     error: Optional[str] = None
 
 
+_TENANT_RATE_TRACKER: Dict[str, List[float]] = {}
+MAX_REQUESTS_PER_MINUTE = 120
+
+
 class MultiProviderAIGateway:
     def __init__(self):
         self.settings = gateway_settings
@@ -45,14 +49,32 @@ class MultiProviderAIGateway:
         system_instruction: Optional[str] = None,
         temperature: Optional[float] = None,
         json_mode: bool = False,
+        org_id: str = "00000000-0000-0000-0000-000000000001",
     ) -> GatewayResponse:
         """
-        Executes completion with deterministic cascaded failover.
+        Executes completion with deterministic cascaded failover and tenant rate-limiting.
         Order: Gemini 2.5 Flash -> Groq oss-gpt-120b -> Groq oss-gpt-20b -> Ollama.
         """
+        # Tenant rate limiting check
+        now = time.time()
+        recent = [t for t in _TENANT_RATE_TRACKER.get(org_id, []) if now - t < 60.0]
+        if len(recent) >= MAX_REQUESTS_PER_MINUTE:
+            return GatewayResponse(
+                content="",
+                provider="none",
+                model_used="rate_limit_exceeded",
+                latency_ms=0.0,
+                token_usage={},
+                is_fallback=False,
+                error=f"RATE_LIMIT_EXCEEDED: Org '{org_id}' reached {MAX_REQUESTS_PER_MINUTE} req/min limit.",
+            )
+        recent.append(now)
+        _TENANT_RATE_TRACKER[org_id] = recent
+
         temp = temperature if temperature is not None else self.settings.default_temperature
 
         # --- 1. Primary Attempt: Google Gemini 2.5 Flash ---
+
         if self.settings.gemini_api_key:
             try:
                 start_time = time.perf_counter()

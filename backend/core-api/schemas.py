@@ -44,6 +44,8 @@ class InvoiceResponse(BaseModel):
 class ApprovalResolveRequest(BaseModel):
     decision: str = Field(description="'APPROVED' or 'REJECTED'")
     resolution_note: Optional[str] = None
+    resolver_id: Optional[str] = None
+
 
 
 class ApprovalItemResponse(BaseModel):

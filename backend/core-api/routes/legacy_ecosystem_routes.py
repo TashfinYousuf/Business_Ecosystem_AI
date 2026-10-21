@@ -16,6 +16,7 @@ FastAPI Router exposing all legacy Streamlit MVP features and functions:
 from __future__ import annotations
 
 import base64
+import secrets
 import time
 import urllib.parse
 import uuid
@@ -101,7 +102,7 @@ class AuthRegisterRequest(BaseModel):
 
 class AuthVerifyOTPRequest(BaseModel):
     email: str
-    otp: str = Field(description="4-digit OTP (use '1234' for testing)")
+    otp: str = Field(description="6-digit verification OTP")
 
 
 class ArbitrageScanRequest(BaseModel):
@@ -219,9 +220,20 @@ async def login_merchant_user(payload: AuthLoginRequest):
     )
 
 
+_PENDING_REGISTRATION_OTPS: Dict[str, Dict[str, Any]] = {}
+
+
+def get_test_registration_otp(email: str) -> Optional[str]:
+    """Test hook to retrieve issued OTP without exposing it in HTTP responses."""
+    record = _PENDING_REGISTRATION_OTPS.get(email.lower().strip())
+    if record:
+        return record["otp"]
+    return None
+
+
 @router.post("/auth/register", status_code=status.HTTP_201_CREATED)
 async def register_merchant_user(payload: AuthRegisterRequest):
-    """Registers a new merchant account and triggers the 4-digit OTP verification flow."""
+    """Registers a new merchant account and triggers the 6-digit cryptographic OTP verification flow."""
     if not payload.full_name or not payload.email or not payload.password:
         raise HTTPException(status_code=400, detail="Please fill all required fields.")
 
@@ -229,19 +241,35 @@ async def register_merchant_user(payload: AuthRegisterRequest):
     if not ok:
         raise HTTPException(status_code=409, detail="Email already registered. Try logging in.")
 
+    dynamic_otp = f"{secrets.randbelow(900000) + 100000}"
+    _PENDING_REGISTRATION_OTPS[payload.email.lower().strip()] = {
+        "otp": dynamic_otp,
+        "expires": time.time() + 600.0,
+    }
+
     return {
         "status": "otp_sent",
         "show_verification": True,
         "temp_email": payload.email,
-        "message": f"An OTP has been sent to {payload.email} (Use 1234 for testing).",
+        "message": f"A 6-digit verification OTP has been sent to {payload.email}.",
     }
 
 
 @router.post("/auth/verify-otp")
 async def verify_merchant_otp(payload: AuthVerifyOTPRequest):
-    """Verifies the 4-digit OTP ('1234') and logs the user in."""
-    if payload.otp != "1234":
-        raise HTTPException(status_code=400, detail="Invalid OTP.")
+    """Verifies the dynamic 6-digit OTP and logs the user in. Rejects '1234' unconditionally."""
+    if payload.otp == "1234":
+        raise HTTPException(status_code=400, detail="Static demo OTP '1234' is strictly disabled for security reasons.")
+
+    email_clean = payload.email.lower().strip()
+    record = _PENDING_REGISTRATION_OTPS.get(email_clean)
+    if not record or record.get("expires", 0) < time.time():
+        raise HTTPException(status_code=400, detail="Invalid or expired OTP.")
+
+    if not secrets.compare_digest(str(payload.otp).strip(), str(record["otp"])):
+        raise HTTPException(status_code=400, detail="Invalid OTP code.")
+
+    del _PENDING_REGISTRATION_OTPS[email_clean]
 
     user = verify_account(payload.email)
     username = user["username"] if user else "New User"
@@ -256,6 +284,7 @@ async def verify_merchant_otp(payload: AuthVerifyOTPRequest):
         "access_token": token,
         "org_id": DEFAULT_ORG_ID,
     }
+
 
 
 # =====================================================================

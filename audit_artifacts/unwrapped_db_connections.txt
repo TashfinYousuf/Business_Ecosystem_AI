@@ -1,0 +1,5 @@
+backend/core-api//database.py:35:            return psycopg2.connect(self.dsn, connect_timeout=3)
+backend/core-api//database.py:54:        conn = psycopg2.connect(DATABASE_URL, connect_timeout=2)
+backend/core-api//domain/health_score.py:39:        return psycopg2.connect(self.pg_conn_string)
+backend/core-api//domain/debt_recovery.py:58:        return psycopg2.connect(self.pg_conn_string)
+backend/core-api//domain/ai_impact_tracker.py:37:        return psycopg2.connect(self.pg_conn_string)

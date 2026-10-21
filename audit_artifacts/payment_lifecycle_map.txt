@@ -1,0 +1,63 @@
+Binary file backend/core-api//market_data.db matches
+Binary file backend/core-api//market_data.db.backup_task01 matches
+Binary file backend/core-api//__pycache__/database_adapter.cpython-312.pyc matches
+backend/core-api//domain/commutative_ledger_and_vault.py:190:    mfs_trx_id: Optional[str] = None  # bKash / Nagad / Rocket TrxID
+backend/core-api//domain/commutative_ledger_and_vault.py:203:        self._verified_mfs_trx_ids: Set[str] = set()
+backend/core-api//domain/commutative_ledger_and_vault.py:230:        if op.mfs_trx_id:
+backend/core-api//domain/commutative_ledger_and_vault.py:231:            normalized_trx = op.mfs_trx_id.strip().upper()
+backend/core-api//domain/commutative_ledger_and_vault.py:232:            if normalized_trx in self._verified_mfs_trx_ids:
+backend/core-api//domain/commutative_ledger_and_vault.py:238:                    cursor.execute("SELECT mfs_trx_id FROM verified_mfs_transactions WHERE mfs_trx_id = %s;", (normalized_trx,))
+backend/core-api//domain/commutative_ledger_and_vault.py:240:                        self._verified_mfs_trx_ids.add(normalized_trx)
+backend/core-api//domain/commutative_ledger_and_vault.py:244:                        INSERT INTO verified_mfs_transactions (mfs_trx_id, org_id, payment_method, amount_bdt, claimed_at)
+backend/core-api//domain/commutative_ledger_and_vault.py:252:            self._verified_mfs_trx_ids.add(normalized_trx)
+backend/core-api//domain/commutative_ledger_and_vault.py:278:            "mfs_trx_id": op.mfs_trx_id,
+backend/core-api//domain/industry_profile_engine.py:774:                "estimated_monthly_total_bdt": round(total_monthly_bdt, 2),
+Binary file backend/core-api//domain/__pycache__/commutative_ledger_and_vault.cpython-312.pyc matches
+Binary file backend/core-api//domain/__pycache__/industry_profile_engine.cpython-312.pyc matches
+backend/core-api//database_adapter.py:105:        payment_status TEXT NOT NULL DEFAULT 'PENDING_PAYMENT',
+backend/core-api//database_adapter.py:171:        transaction_reference TEXT NOT NULL,
+backend/core-api//database_adapter.py:178:        CONSTRAINT uq_payment_trx UNIQUE (payment_method, transaction_reference)
+backend/core-api//database_adapter.py:213:        mfs_trx_id TEXT PRIMARY KEY,
+Binary file backend/core-api//routes/__pycache__/platform_core_routes.cpython-312.pyc matches
+backend/core-api//routes/platform_core_routes.py:142:                payment_status TEXT NOT NULL DEFAULT 'PENDING_PAYMENT',
+backend/core-api//routes/platform_core_routes.py:157:                transaction_reference TEXT NOT NULL UNIQUE,
+backend/core-api//routes/platform_core_routes.py:231:                    payment_status, is_locked, created_at, updated_at
+backend/core-api//routes/platform_core_routes.py:374:    payment_status: str,
+backend/core-api//routes/platform_core_routes.py:382:        "payment_status": payment_status,
+backend/core-api//routes/platform_core_routes.py:527:            payment_status="ACTIVE",
+backend/core-api//routes/platform_core_routes.py:588:        payment_status="ACTIVE",
+backend/core-api//routes/platform_core_routes.py:842:                transaction_reference, amount_bdt, billing_cycle, aegis_risk_score,
+backend/core-api//routes/platform_core_routes.py:893:            cursor.execute("SELECT org_id FROM tenant_payment_ledger WHERE transaction_reference = ?;", (payload.tran_id,))
+backend/core-api//routes/platform_core_routes.py:906:        cursor.execute("SELECT * FROM tenant_payment_ledger WHERE transaction_reference = ?;", (payload.tran_id,))
+backend/core-api//routes/platform_core_routes.py:938:        # 5. Atomic settlement and idempotency registration
+backend/core-api//routes/platform_core_routes.py:947:            "UPDATE tenant_payment_ledger SET status = 'VERIFIED', verified_by = 'SSLCOMMERZ_IPN' WHERE transaction_reference = ?;",
+backend/core-api//routes/platform_core_routes.py:951:            "UPDATE tenant_workspaces SET payment_status = 'ACTIVE', is_locked = 1, updated_at = ? WHERE org_id = ?;",
+backend/core-api//routes/platform_core_routes.py:1017:                transaction_reference, amount_bdt, billing_cycle, aegis_risk_score,
+backend/core-api//routes/platform_core_routes.py:1035:                "UPDATE tenant_workspaces SET payment_status = 'ACTIVE', is_locked = 1, updated_at = ? WHERE org_id = ?;",
+backend/core-api//routes/platform_core_routes.py:1046:        payment_status=ws_status,
+backend/core-api//routes/platform_core_routes.py:1055:        "payment_status": ws_status,
+backend/core-api//routes/platform_core_routes.py:1090:    transaction_reference: str
+backend/core-api//routes/platform_core_routes.py:1175:    calculated_total = manifest["pricing_breakdown"]["estimated_monthly_total_bdt"]
+backend/core-api//routes/platform_core_routes.py:1193:                payment_status, is_locked, created_at, updated_at
+backend/core-api//routes/platform_core_routes.py:1230:        "payment_status": initial_status,
+backend/core-api//routes/platform_core_routes.py:1239:    trx_clean = payload.transaction_reference.strip().upper()
+backend/core-api//routes/platform_core_routes.py:1271:            "SELECT payment_id FROM tenant_payment_ledger WHERE transaction_reference = ?;",
+backend/core-api//routes/platform_core_routes.py:1308:                transaction_reference, amount_bdt, billing_cycle, aegis_risk_score,
+backend/core-api//routes/platform_core_routes.py:1331:            SET payment_status = ?, is_locked = 1, updated_at = ?
+backend/core-api//routes/platform_core_routes.py:1345:        payment_status=ws_status,
+backend/core-api//routes/platform_core_routes.py:1355:        "payment_status": ws_status,
+backend/core-api//routes/platform_core_routes.py:1411:            "UPDATE tenant_workspaces SET payment_status = ?, updated_at = ? WHERE org_id = ?;",
+backend/core-api//routes/platform_core_routes.py:1420:        "payment_status": new_pay_status,
+backend/core-api//routes/platform_core_routes.py:1439:            "SELECT payment_status, monthly_amount_bdt FROM tenant_workspaces WHERE org_id = ?;",
+backend/core-api//routes/platform_core_routes.py:1443:        if ws_row and ws_row["payment_status"] != "ACTIVE":
+backend/core-api//routes/platform_core_routes.py:1448:                    "payment_status": ws_row["payment_status"],
+backend/core-api//routes/platform_core_routes.py:1450:                        f"Workspace access is locked (Status: {ws_row['payment_status']}). "
+backend/core-api//routes/platform_core_routes.py:1490:                    s.get("payment_status")
+backend/core-api//routes/platform_core_routes.py:1505:                        "payment_status": pay_status,
+backend/core-api//routes/platform_core_routes.py:1706:                "payment_status": "UNCONFIGURED",
+backend/core-api//routes/platform_core_routes.py:1716:            "monthly_total_bdt": ws_dict.get("monthly_amount_bdt", 0.0),
+backend/core-api//routes/platform_core_routes.py:1717:            "payment_status": ws_dict.get("payment_status", "ACTIVE"),
+backend/core-api//routes/platform_core_routes.py:1824:            payment_status = ws_dict.get("payment_status", "ACTIVE")
+backend/core-api//routes/platform_core_routes.py:1834:            payment_status = "ACTIVE"
+backend/core-api//routes/platform_core_routes.py:1865:                "payment_status": payment_status,
+backend/core-api//routes/platform_core_routes.py:1919:        new_total_bdt = manifest["pricing_breakdown"]["estimated_monthly_total_bdt"]

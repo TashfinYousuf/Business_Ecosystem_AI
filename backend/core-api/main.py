@@ -1,40 +1,46 @@
 """
 backend/core-api/main.py
-Main entry point for Trade Wolf OS Core Business API.
-Integrated with dynamic sys.path anchoring and TenantContextMiddleware.
+Main entry point for Trade Wolf OS + AEGIS-X-SENTINEL Core API.
+Includes GZip compression, TenantContextMiddleware, Platform Core, and Legacy Bridge routers.
 """
 
 from __future__ import annotations
 
+import logging
 import os
 import sys
-import logging
 
-# Ensure local core-api modules resolve safely regardless of working directory
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 if CURRENT_DIR not in sys.path:
     sys.path.insert(0, CURRENT_DIR)
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from middleware.auth_middleware import TenantContextMiddleware
 from routes.business_routes import router as business_router
-from routes.legacy_ecosystem_routes import router as legacy_ecosystem_router
+from routes.platform_core_routes import (
+    router as platform_core_router,
+    legacy_bridge_router,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("TradeWolfAPI")
 
 app = FastAPI(
-    title="Trade Wolf OS - Core Business API",
-    description="Deterministic AI-Native Commerce Operating System for Emerging Markets",
-    version="0.11.0",
+    title="Trade Wolf OS & AEGIS-X-SENTINEL API",
+    description="Bangladesh-First, Global-Standard Modular Business Operating System",
+    version="2.3.0",
 )
 
-# 1. Register Tenant Context & Authentication Middleware
+# 1. Enable GZip Compression for ultra-fast API responses
+app.add_middleware(GZipMiddleware, minimum_size=500)
+
+# 2. Register Tenant Context & Authentication Middleware
 app.add_middleware(TenantContextMiddleware)
 
-# 2. Register CORS Middleware for Web & Mobile Clients
+# 3. Register CORS Middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://localhost:3001", "*"],
@@ -44,22 +50,25 @@ app.add_middleware(
     expose_headers=["X-Tenant-Context"],
 )
 
-# 3. Include Business Operations & Legacy Ecosystem Routers
+# 4. Include Routers
 app.include_router(business_router)
-app.include_router(legacy_ecosystem_router)
+app.include_router(platform_core_router)
+app.include_router(legacy_bridge_router)
+
+try:
+    from routes.legacy_ecosystem_routes import router as legacy_router
+    app.include_router(legacy_router)
+except ImportError:
+    pass
 
 
 @app.get("/healthz", tags=["System Status"])
 async def health_check():
-    """Public system heartbeat check (Bypasses auth middleware)."""
+    """Public system heartbeat check."""
     return {
         "status": "ONLINE",
-        "service": "Trade Wolf OS Core API",
-        "engine_version": "0.11.0",
+        "service": "Trade Wolf OS + AEGIS-X-SENTINEL",
+        "engine_version": "2.3.0",
         "multi_tenancy": "ENFORCED",
+        "aegis_baseline": "ACTIVE",
     }
-
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

@@ -21,13 +21,40 @@ yarn-error.log*
 
 # Database & OS Cache
 *.sqlite3
+*.sqlite
+*.db
 *.db-journal
+*.db-wal
+*.db-shm
+*.db.bak
 .DS_Store
 Thumbs.db
+session_cache.json
 
 # IDE Settings
 .vscode/*
 !.vscode/settings.json
 .idea/legacy-streamlit-mvp/.streamlit/secrets.toml
 .streamlit/secrets.toml
-*.db
+
+
+# ── Auto-added by security audit fix ──
+# Environment & secrets
+.env.*
+!.env.example
+# Python venv
+backend/venv/
+# Keys & certs (local only)
+*.pem
+*.key
+*.p12
+service_account*.json
+*_secret*.json
+# Python cache
+*.pyc
+*.pyo
+# Node
+# DB files
+# Audit outputs
+*.pdf
+*.docx

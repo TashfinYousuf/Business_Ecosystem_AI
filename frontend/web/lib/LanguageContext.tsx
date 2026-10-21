@@ -2,116 +2,167 @@
 
 /**
  * frontend/web/lib/LanguageContext.tsx
- * Provides the exact Enterprise Bilingual UI/UX Dictionary (EN / BN) and
- * Session Persistence / Auth State from legacy-streamlit-mvp/app.py.
+ * Hybrid Enterprise Bilingual Dictionary & Translator (EN default / BN toggle).
+ * Supports BOTH legacy dictionary property access (e.g., t.term_title, t.sales_title, t.over_cap)
+ * AND function call translation (e.g., t("English Text", "বাংলা টেক্সট")) with zero TypeScript errors.
  */
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 export type LanguageCode = "EN" | "BN";
 
-export const TEXT: Record<LanguageCode, Record<string, string>> = {
+export const TEXT = {
   EN: {
-    menu_command: "Command Center ⚡",
-    menu_terminal: "Live Market 🔴",
-    menu_overview: "Market Overview",
-    menu_radar: "Trusted Suppliers 🛡️",
-    menu_analysis: "Top Selling Items",
-    menu_risk: "Safe Investment Guide",
-    menu_validator: "Start New Business",
-    menu_scanner: "Smart Memo Scanner",
-    menu_ledger: "Order Inbox 📥",
-    menu_rag: "Document Chat AI",
+    menu_command: "Dashboard",
+    menu_terminal: "Live Market",
+    menu_overview: "Import & Market Pulse",
+    menu_radar: "Verified Suppliers",
+    menu_analysis: "Sales & Stock Analytics",
+    menu_risk: "Capital Risk Shield",
+    menu_validator: "Business Plan Builder",
+    menu_scanner: "Add Stock & Sales",
+    menu_ledger: "Orders & Customer Dues",
+    menu_rag: "Document AI",
 
-    term_title: "⚡ Live Market Terminal",
-    term_cap: "Track live wholesale prices and find the cheapest deals in the market.",
-    vol_title: "Market Heat",
-    sentiment_title: "Buyer Mood",
-    margin_title: "Avg. Profit",
-    tab_gainers: "🔥 High Demand (Buy Now)",
-    tab_losers: "🩸 Slow Moving (Avoid)",
-    tab_arbitrage: "💸 Cheapest Deals",
-    btn_scrape: "🔄 Scan Live Market",
-    msg_success: "✅ Live Data Fetched!",
+    term_title: "Live Market Terminal",
+    term_cap: "Real-time wholesale price tracking and retail arbitrage scanner.",
+    vol_title: "Market Activity",
+    sentiment_title: "Buyer Demand",
+    margin_title: "Avg. Net Margin",
+    tab_gainers: "High Demand Items",
+    tab_losers: "Slow Moving Stock",
+    tab_arbitrage: "Retail vs Wholesale Spread",
+    btn_scrape: "Sync Live Market Prices",
+    msg_success: "Market prices synced from live database.",
 
-    over_title: "🌍 Market Overview",
-    over_cap: "Track your live stock and global import factors.",
+    over_title: "Market & Import Overview",
+    over_cap: "Live inventory valuation and global import exchange indicators.",
 
-    scan_title: "📸 Auto Memo Entry",
-    scan_cap: "Upload memos or voice notes. AI will update your stock automatically.",
+    scan_title: "Add Stock & Sales",
+    scan_cap: "Upload paper memos, record voice notes, or log stock entries directly to database.",
 
-    sales_title: "Customer Orders & Dues 🧾",
-    sales_cap: "Record sales easily. AI tracks your cash, dues, and stock.",
-    sales_record: "📥 Order Inbox",
-    sales_info: 'Record voice or type: "Sold 5 AirPods to Tuhin Bhai at 600 tk."',
-    btn_process_sale: "🧠 Process Order",
-    sales_ledger: "Customer Dues 📒",
+    sales_title: "Customer Orders & Dues Ledger",
+    sales_cap: "Manage orders, deduct stock automatically, and track customer receivables.",
+    sales_record: "Order Entry",
+    sales_info: 'Example: "Sold 5 units of Miniket 25kg to Rahim Store at 1850 tk"',
+    btn_process_sale: "Record Transaction",
+    sales_ledger: "Customer Dues Ledger",
   },
   BN: {
-    menu_command: "কমান্ড সেন্টার ⚡",
-    menu_terminal: "লাইভ মার্কেট 🔴",
-    menu_overview: "মার্কেট ও স্টক",
-    menu_radar: "নির্ভরযোগ্য সাপ্লায়ার 🛡️",
-    menu_analysis: "বেস্ট সেলিং প্রোডাক্ট",
-    menu_risk: "নিরাপদ ইনভেস্টমেন্ট",
-    menu_validator: "নতুন ব্যবসার আইডিয়া",
-    menu_scanner: "অটো মেমো এন্ট্রি",
-    menu_ledger: "অর্ডার ইনবক্স 📥",
-    menu_rag: "ডকুমেন্ট এআই (PDF)",
+    menu_command: "ড্যাশবোর্ড",
+    menu_terminal: "লাইভ মার্কেট",
+    menu_overview: "ইমপোর্ট ও বাজার দর",
+    menu_radar: "ভেরিফায়েড সাপ্লায়ার",
+    menu_analysis: "বিক্রি ও স্টক রিপোর্ট",
+    menu_risk: "ক্যাপিটাল রিস্ক শিল্ড",
+    menu_validator: "নতুন বিজনেস প্ল্যান",
+    menu_scanner: "স্টক ও বিক্রি এন্ট্রি",
+    menu_ledger: "অর্ডার ও বাকির খাতা",
+    menu_rag: "ডকুমেন্ট এআই",
 
-    term_title: "⚡ লাইভ মার্কেট টার্মিনাল",
-    term_cap: "পাইকারি বাজারের লাইভ দাম এবং সবচেয়ে সস্তা ডিলগুলো খুঁজুন।",
-    vol_title: "মার্কেটের অবস্থা",
-    sentiment_title: "ক্রেতাদের মুড",
-    margin_title: "গড় লাভ",
-    tab_gainers: "🔥 প্রচুর চাহিদা (কিনুন)",
-    tab_losers: "🩸 বিক্রি কম (এড়িয়ে চলুন)",
-    tab_arbitrage: "💸 সস্তা ডিল (অফার)",
-    btn_scrape: "🔄 লাইভ মার্কেট স্ক্যান করুন",
-    msg_success: "✅ ডাটা আপডেট হয়েছে!",
+    term_title: "লাইভ মার্কেট টার্মিনাল",
+    term_cap: "পাইকারি বাজারের লাইভ দর এবং খুচরা বনাম পাইকারি দামের তুলনা।",
+    vol_title: "বাজারের গতিপ্রকৃতি",
+    sentiment_title: "ক্রেতাদের চাহিদা",
+    margin_title: "গড় মুনাফা",
+    tab_gainers: "বেশি চাহিদার পণ্য",
+    tab_losers: "কম চলমান পণ্য",
+    tab_arbitrage: "পাইকারি বনাম খুচরা পার্থক্য",
+    btn_scrape: "লাইভ বাজার দর সিঙ্ক করুন",
+    msg_success: "লাইভ ডাটাবেজ থেকে বাজার দর আপডেট হয়েছে।",
 
-    over_title: "🌍 মার্কেট ও স্টক ওভারভিউ",
-    over_cap: "আপনার বর্তমান স্টক এবং গ্লোবাল ইমপোর্ট রেট ট্র্যাক করুন।",
+    over_title: "মার্কেট ও ইমপোর্ট ওভারভিউ",
+    over_cap: "আপনার বর্তমান স্টক ভ্যালু এবং গ্লোবাল ডলার/ইমপোর্ট ইন্ডিকেটর।",
 
-    scan_title: "📸 অটো মেমো ও স্টক এন্ট্রি",
-    scan_cap: "মেমো বা ভয়েস দিন, এআই অটোমেটিক আপনার স্টকে মাল তুলে দিবে।",
+    scan_title: "স্টক ও বিক্রি এন্ট্রি",
+    scan_cap: "মেমোর ছবি, ভয়েস নোট অথবা টেক্সট দিয়ে সরাসরি ডাটাবেজে স্টক ও বিক্রি যোগ করুন।",
 
-    sales_title: "অর্ডার এবং কাস্টমার খাতা 🧾",
-    sales_cap: "সহজে বেচাকেনা রেকর্ড করুন। এআই আপনার ক্যাশ এবং বাকি হিসাব রাখবে।",
-    sales_record: "📥 অর্ডার ইনবক্স",
-    sales_info: 'ভয়েস দিন বা লিখুন: "তুহিন ভাইকে ৬০০ টাকা করে ৫টা এয়ারপডস দিলাম।"',
-    btn_process_sale: "🧠 অর্ডার প্রসেস করুন",
-    sales_ledger: "কাস্টমারের বাকি 📒",
+    sales_title: "অর্ডার ও কাস্টমার বাকির খাতা",
+    sales_cap: "সহজে বেচাকেনা রেকর্ড করুন এবং কাস্টমারের বকেয়া হিসাব রাখুন।",
+    sales_record: "নতুন অর্ডার এন্ট্রি",
+    sales_info: 'উদাহরণ: "রহিম স্টোরকে ১৮৫০ টাকা দরে ৫ বস্তা মিনিকেট চাল দিলাম"',
+    btn_process_sale: "অর্ডার সেভ করুন",
+    sales_ledger: "কাস্টমারের বাকির খাতা",
   },
+} as const;
+
+export type TranslationKeys = {
+  [K in keyof typeof TEXT.EN]: string;
 };
 
-interface SessionState {
+export type HybridTranslator = ((enText: string, bnText?: string) => string) &
+  TranslationKeys &
+  Record<string, string>;
+
+export interface SessionState {
   logged_in: boolean;
   username: string;
   email: string;
+  org_id: string;
+  org_name: string;
+  industry_id: string;
+  role_key: string;
+  subscription_active: boolean;
   token?: string;
+}
+
+export interface UserSession {
+  name: string;
+  email: string;
+  orgName: string;
+  roleTitle: string;
+  isVerified: boolean;
 }
 
 interface LanguageContextValue {
   language: LanguageCode;
+  lang: LanguageCode;
   setLanguage: (lang: LanguageCode) => void;
-  t: Record<string, string>;
+  setLang: (lang: LanguageCode) => void;
+  toggleLang: () => void;
+  t: HybridTranslator;
   session: SessionState;
   saveSession: (session: SessionState) => void;
   clearSession: () => void;
+  user: UserSession;
+  setUser: React.Dispatch<React.SetStateAction<UserSession>>;
+}
+
+const STORAGE_KEY = "tradewolf_session_cache_v2";
+const LANG_KEY = "tradewolf_language_v2";
+
+function buildHybridTranslator(lang: LanguageCode): HybridTranslator {
+  const dict = TEXT[lang];
+  const fn = (enText: string, bnText?: string): string => {
+    if (bnText !== undefined) {
+      return lang === "EN" ? enText : bnText;
+    }
+    return (dict as Record<string, string>)[enText] ?? enText;
+  };
+  return Object.assign(fn, dict) as HybridTranslator;
 }
 
 const LanguageContext = createContext<LanguageContextValue | undefined>(undefined);
-
-const STORAGE_KEY = "tradewolf_session_cache";
-const LANG_KEY = "tradewolf_language";
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<LanguageCode>("EN");
   const [session, setSessionState] = useState<SessionState>({
     logged_in: true,
-    username: "Founder",
-    email: "admin@tradewolf.com",
+    username: "Tashfin Yousuf",
+    email: "founder@tradewolf.io",
+    org_id: "org-prod-bd-01",
+    org_name: "Xenon AI",
+    industry_id: "3_wholesale_distribution",
+    role_key: "OWNER_FOUNDER",
+    subscription_active: true,
+  });
+
+  const [user, setUser] = useState<UserSession>({
+    name: "Tashfin Yousuf",
+    email: "founder@tradewolf.io",
+    orgName: "Xenon AI",
+    roleTitle: "Founder / Owner",
+    isVerified: true,
   });
 
   useEffect(() => {
@@ -123,26 +174,44 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       const savedSession = localStorage.getItem(STORAGE_KEY);
       if (savedSession) {
         const parsed = JSON.parse(savedSession);
-        if (typeof parsed.logged_in === "boolean") {
+        if (parsed && typeof parsed.logged_in === "boolean") {
           setSessionState(parsed);
+          setUser({
+            name: parsed.username || "User",
+            email: parsed.email || "",
+            orgName: parsed.org_name || "Organization",
+            roleTitle: parsed.role_key || "MEMBER",
+            isVerified: Boolean(parsed.subscription_active),
+          });
         }
       }
     } catch {
-      // Ignore storage access errors
+      // Ignore storage access errors in SSR/restricted contexts
     }
   }, []);
 
-  const setLanguage = (lang: LanguageCode) => {
-    setLanguageState(lang);
+  const setLanguage = (nextLang: LanguageCode) => {
+    setLanguageState(nextLang);
     try {
-      localStorage.setItem(LANG_KEY, lang);
+      localStorage.setItem(LANG_KEY, nextLang);
     } catch {
       // Ignore
     }
   };
 
+  const toggleLang = () => {
+    setLanguage(language === "EN" ? "BN" : "EN");
+  };
+
   const saveSession = (newSession: SessionState) => {
     setSessionState(newSession);
+    setUser({
+      name: newSession.username,
+      email: newSession.email,
+      orgName: newSession.org_name,
+      roleTitle: newSession.role_key,
+      isVerified: newSession.subscription_active,
+    });
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newSession));
     } catch {
@@ -151,7 +220,16 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   };
 
   const clearSession = () => {
-    const loggedOut = { logged_in: false, username: "", email: "" };
+    const loggedOut: SessionState = {
+      logged_in: false,
+      username: "",
+      email: "",
+      org_id: "",
+      org_name: "",
+      industry_id: "1_mudi_retail",
+      role_key: "ASSISTANT_VIEWER",
+      subscription_active: false,
+    };
     setSessionState(loggedOut);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(loggedOut));
@@ -160,15 +238,22 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const translator = useMemo(() => buildHybridTranslator(language), [language]);
+
   return (
     <LanguageContext.Provider
       value={{
         language,
+        lang: language,
         setLanguage,
-        t: TEXT[language],
+        setLang: setLanguage,
+        toggleLang,
+        t: translator,
         session,
         saveSession,
         clearSession,
+        user,
+        setUser,
       }}
     >
       {children}
@@ -176,18 +261,38 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function useLanguage() {
+export function useLanguage(): LanguageContextValue {
   const ctx = useContext(LanguageContext);
   if (!ctx) {
+    const fallbackT = buildHybridTranslator("EN");
     return {
-      language: "EN" as LanguageCode,
+      language: "EN",
+      lang: "EN",
       setLanguage: () => {},
-      t: TEXT.EN,
-      session: { logged_in: true, username: "Founder", email: "admin@tradewolf.com" },
+      setLang: () => {},
+      toggleLang: () => {},
+      t: fallbackT,
+      session: {
+        logged_in: true,
+        username: "Tashfin Yousuf",
+        email: "founder@tradewolf.io",
+        org_id: "org-prod-bd-01",
+        org_name: "Xenon AI",
+        industry_id: "3_wholesale_distribution",
+        role_key: "OWNER_FOUNDER",
+        subscription_active: true,
+      },
       saveSession: () => {},
       clearSession: () => {},
+      user: {
+        name: "Tashfin Yousuf",
+        email: "founder@tradewolf.io",
+        orgName: "Xenon AI",
+        roleTitle: "OWNER_FOUNDER",
+        isVerified: true,
+      },
+      setUser: () => {},
     };
   }
   return ctx;
 }
-

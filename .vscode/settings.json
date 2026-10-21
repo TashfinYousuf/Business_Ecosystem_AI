@@ -1,16 +1,12 @@
 {
-    "python-envs.defaultEnvManager": "ms-python.python:venv",
-
-    "python.analysis.extraPaths": [
-        "${workspaceFolder}/backend",
-        "${workspaceFolder}/backend/core-api",
-        "${workspaceFolder}/backend/ai-engine",
-        "${workspaceFolder}/backend/agent-runtime",
-        "${workspaceFolder}/backend/aegis-sentinel",
-        "${workspaceFolder}/backend/workers"
-    ],
-    "python.autoComplete.extraPaths": [
-        "${workspaceFolder}/backend",
-        "${workspaceFolder}/backend/core-api"
-    ]
+  "python.defaultInterpreterPath": "${workspaceFolder}/backend/venv/bin/python",
+  "python.analysis.extraPaths": [
+    "${workspaceFolder}/backend",
+    "${workspaceFolder}/backend/core-api",
+    "${workspaceFolder}/backend/ai-engine",
+    "${workspaceFolder}/backend/aegis-sentinel"
+  ],
+  "css.lint.unknownAtRules": "ignore",
+  "scss.lint.unknownAtRules": "ignore",
+  "less.lint.unknownAtRules": "ignore"
 }

@@ -13,7 +13,10 @@ import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
-from .kill_switch import KillSwitchManager, CircuitBreakerOpenException
+try:
+    from .kill_switch import KillSwitchManager, CircuitBreakerOpenException
+except ImportError:
+    from kill_switch import KillSwitchManager, CircuitBreakerOpenException
 
 logger = logging.getLogger("AegisFirewall")
 

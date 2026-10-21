@@ -1,6 +1,6 @@
 import os
 
-import PyPDF2
+import pypdf
 import pandas as pd
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import SKLearnVectorStore # স্ট্যাবল ডাটাবেস
@@ -17,7 +17,7 @@ embeddings = FastEmbedEmbeddings()
 def extract_text_from_file(uploaded_file):
     text = ""
     if uploaded_file.name.endswith(".pdf"):
-        pdf_reader = PyPDF2.PdfReader(uploaded_file)
+        pdf_reader = pypdf.PdfReader(uploaded_file)
         for page in pdf_reader.pages:
             text += page.extract_text() + "\n"
     elif uploaded_file.name.endswith(".csv"):

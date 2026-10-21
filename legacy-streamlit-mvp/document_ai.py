@@ -1,5 +1,7 @@
-import PyPDF2
+import pypdf
 import pandas as pd
+import os
+
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import SKLearnVectorStore # স্ট্যাবল ডাটাবেস
 from langchain_community.embeddings.fastembed import FastEmbedEmbeddings
@@ -7,8 +9,8 @@ from groq import Groq
 from google import genai
 
 # API Keys Setup
-GEMINI_API_KEY = "AIzaSyADIn2MpxC7SiP8rTDVjs9BJl5ZT8hykAA"
-GROQ_API_KEY = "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"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 
 # (No PyTorch, No Google API required. Runs native & fast on Mac)
 embeddings = FastEmbedEmbeddings()
@@ -16,7 +18,7 @@ embeddings = FastEmbedEmbeddings()
 def extract_text_from_file(uploaded_file):
     text = ""
     if uploaded_file.name.endswith(".pdf"):
-        pdf_reader = PyPDF2.PdfReader(uploaded_file)
+        pdf_reader = pypdf.PdfReader(uploaded_file)
         for page in pdf_reader.pages:
             text += page.extract_text() + "\n"
     elif uploaded_file.name.endswith(".csv"):

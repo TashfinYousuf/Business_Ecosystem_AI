@@ -15,16 +15,20 @@ import math
 import os
 import re
 import sqlite3
+from database_adapter import get_unified_connection
 import time
+import uuid
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+
 
 import requests
 
 try:
-    import PyPDF2
-    HAS_PYPDF2 = True
+    import pypdf
+    HAS_pypdf = True
 except ImportError:
-    HAS_PYPDF2 = False
+    HAS_pypdf = False
 
 from domain.legacy_store import (
     get_all_sales,
@@ -604,7 +608,7 @@ def get_flywheel_analytics() -> Dict[str, Any]:
     3. Proactive AI Alerts (Stockout Risk & High Demand + Capital Liquidity Alert)
     """
     init_db()
-    conn = sqlite3.connect(get_db_path())
+    conn = get_unified_connection(get_db_path())
     c = conn.cursor()
 
     # 1. Personal Ledger Analytics
@@ -774,7 +778,7 @@ def get_risk_simulator_context() -> Dict[str, Any]:
     Returns available assets and auto-pilot slider default based on live sales_ledger due ratio.
     """
     init_db()
-    conn = sqlite3.connect(get_db_path())
+    conn = get_unified_connection(get_db_path())
     c = conn.cursor()
 
     c.execute("SELECT DISTINCT item FROM sales_ledger WHERE item IS NOT NULL AND item != 'None' AND item != 'nan'")
@@ -908,13 +912,13 @@ def extract_text_from_file_bytes(file_bytes: bytes, filename: str) -> str:
     lower_name = filename.lower()
     text = ""
     if lower_name.endswith(".pdf"):
-        if HAS_PYPDF2:
+        if HAS_pypdf:
             try:
-                pdf_reader = PyPDF2.PdfReader(io.BytesIO(file_bytes))
+                pdf_reader = pypdf.PdfReader(io.BytesIO(file_bytes))
                 for page in pdf_reader.pages:
                     text += (page.extract_text() or "") + "\n"
             except Exception as e:
-                logger.warning("PyPDF2 extraction error: %s", e)
+                logger.warning("pypdf extraction error: %s", e)
         if not text.strip():
             # Fallback raw text extraction from PDF stream
             text = file_bytes.decode("utf-8", errors="ignore")
@@ -965,7 +969,7 @@ def _cosine_sim(vec1: Dict[str, int], vec2: Dict[str, int]) -> float:
 
 
 def build_rag_index(org_id: str, filename: str, raw_text: str) -> Dict[str, Any]:
-    """Builds and stores chunked vector index for an organization."""
+    """Builds chunked vector index for an organization and persists to database."""
     chunks = _chunk_text(raw_text, chunk_size=1000, chunk_overlap=100)
     indexed_chunks = [{"content": c, "vec": _tokenize_for_similarity(c)} for c in chunks]
     _RAG_VECTOR_STORE[org_id] = {
@@ -974,6 +978,23 @@ def build_rag_index(org_id: str, filename: str, raw_text: str) -> Dict[str, Any]
         "chunks": indexed_chunks,
         "raw_preview": raw_text[:500],
     }
+
+    try:
+        from database_adapter import get_db_session
+        with get_db_session() as conn:
+            cursor = conn.cursor()
+            doc_id = f"doc-{uuid.uuid4().hex[:8]}"
+            now_iso = datetime.now(timezone.utc).isoformat()
+            cursor.execute(
+                """
+                INSERT INTO rag_documents (doc_id, org_id, filename, raw_text, chunk_count, uploaded_at)
+                VALUES (%s, %s, %s, %s, %s, %s);
+                """,
+                (doc_id, org_id, filename, raw_text, len(chunks), now_iso),
+            )
+    except Exception as e:
+        logger.warning("RAG doc DB insert notice: %s", e)
+
     return {
         "status": "PROCESSED",
         "filename": filename,
@@ -989,7 +1010,24 @@ def analyze_report_with_ai(org_id: str, query: str, model_choice: str = "groq") 
     """
     store = _RAG_VECTOR_STORE.get(org_id)
     if not store or not store.get("chunks"):
+        try:
+            from database_adapter import get_db_session
+            with get_db_session() as conn:
+                cursor = conn.cursor()
+                cursor.execute(
+                    "SELECT filename, raw_text FROM rag_documents WHERE org_id = %s ORDER BY uploaded_at DESC LIMIT 1;",
+                    (org_id,),
+                )
+                row = cursor.fetchone()
+                if row:
+                    build_rag_index(org_id, row["filename"], row["raw_text"])
+                    store = _RAG_VECTOR_STORE.get(org_id)
+        except Exception:
+            pass
+
+    if not store or not store.get("chunks"):
         return "⚠️ Please process a document (PDF or CSV) first before asking questions."
+
 
     q_vec = _tokenize_for_similarity(query)
     scored = sorted(

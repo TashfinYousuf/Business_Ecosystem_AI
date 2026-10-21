@@ -1,7 +1,7 @@
 streamlit
 streamlit-option-menu
 pandas
-PyPDF2
+pypdf
 langchain-text-splitters
 langchain-community
 scikit-learn

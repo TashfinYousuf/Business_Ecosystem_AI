@@ -9,18 +9,18 @@ import json
 import os
 
 from streamlit_option_menu import option_menu
-from database import record_new_sale
+from manage_db import record_new_sale
 from ai_engine import extract_sales_from_audio 
 from streamlit_mic_recorder import mic_recorder
-from database import init_db
+from manage_db import init_db
 init_db()
 
 from data_engine import get_live_usd_rate, get_live_product_price, get_global_indicators
 from ai_engine import get_market_insight, generate_idea_validation, extract_data_from_memo, generate_product_insight
 
-from database import insert_price_data, get_price_history, register_user, verify_and_login_user, verify_account
-from database import insert_memo_data, get_scanned_products, get_product_history, get_live_inventory, get_trust_scores
-from database import get_live_terminal_data, get_trust_scores
+from manage_db import insert_price_data, get_price_history, register_user, verify_and_login_user, verify_account
+from manage_db import insert_memo_data, get_scanned_products, get_product_history, get_live_inventory, get_trust_scores
+from manage_db import get_live_terminal_data, get_trust_scores
 from document_ai import extract_text_from_file, build_vector_database, analyze_report_with_ai
 
 # --- Session Persistence Logic ---

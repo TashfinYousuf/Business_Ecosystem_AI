@@ -1,0 +1,13 @@
+frontend/web//app/rag-chat/page.tsx:74:        const savedLock = localStorage.getItem("tw_workspace_lock") || localStorage.getItem("tw_session_token");
+frontend/web//app/dashboard/page.tsx:82:          localStorage.getItem("tw_workspace_lock");
+frontend/web//app/idea-validator/page.tsx:53:        const savedLock = localStorage.getItem("tw_workspace_lock") || localStorage.getItem("tw_session_token");
+frontend/web//app/page.tsx:416:      const savedLock = localStorage.getItem("tw_workspace_lock_v2") || localStorage.getItem("tradewolf_session");
+frontend/web//.next/dev/server/chunks/ssr/_005s-m15qztyw._.js:829:            const savedLock = localStorage.getItem("tw_workspace_lock_v2") || localStorage.getItem("tradewolf_session");
+frontend/web//.next/dev/static/chunks/_0mrr_07krgjln._.js:371:        const raw = localStorage.getItem("tw_session_token") || localStorage.getItem("tw_workspace_lock");
+frontend/web//.next/dev/static/chunks/_002w0zdt6gf5w._.js:63:                const savedLock = localStorage.getItem("tradewolf_locked_workspace_v2") || localStorage.getItem("tw_workspace_lock");
+frontend/web//.next/dev/static/chunks/_17r6p7p61e25z._.js:773:        const raw = localStorage.getItem("tw_session_token") || localStorage.getItem("tw_workspace_lock");
+frontend/web//.next/dev/static/chunks/_0lha9dr3y3z5i._.js:880:        const raw = localStorage.getItem("tw_session_token") || localStorage.getItem("tw_workspace_lock");
+frontend/web//.next/dev/static/chunks/_1tlyeo4v0_yku._.js:842:                const savedLock = localStorage.getItem("tw_workspace_lock_v2") || localStorage.getItem("tradewolf_session");
+frontend/web//.next/dev/static/chunks/_0nxin8okj-u5h._.js:891:        const raw = localStorage.getItem("tw_session_token") || localStorage.getItem("tw_workspace_lock");
+frontend/web//.next/dev/static/chunks/_0il3rif97zkb4._.js:60:                const savedLock = localStorage.getItem("tw_workspace_lock") || localStorage.getItem("tw_session_token");
+frontend/web//lib/api.ts:16:    const raw = localStorage.getItem("tw_session_token") || localStorage.getItem("tw_workspace_lock");

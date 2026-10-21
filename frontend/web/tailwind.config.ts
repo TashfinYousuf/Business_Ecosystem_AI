@@ -1,12 +1,13 @@
 /**
  * frontend/web/tailwind.config.ts
- * High-density matte dark theme for Trade Wolf OS.
+ * Wolf Dark Ash & Metallic Steel Design System Palette.
+ * Replaces harsh yellow/gold with sleek Wolf Ice (#38bdf8) and Gunmetal Ash surfaces.
  */
 
 import type { Config } from "tailwindcss";
 
 const config: Config = {
-  darkMode: ["class"],
+  darkMode: "class",
   content: [
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -16,22 +17,24 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "#0b0e11",
+        background: "#0b0d12", // Deep Wolf Charcoal Ash
         surface: {
-          DEFAULT: "#181a20",
-          hover: "#22262e",
-          border: "#2b313a",
+          DEFAULT: "#12161f",  // Dark Ash Card Surface
+          hover: "#191f2c",    // Gunmetal Hover State
+          border: "#222938",   // Subtle Steel Hairline Border
         },
         wolf: {
-          gold: "#f0b90b",
-          green: "#0ecb81",
-          red: "#f6465d",
-          muted: "#848e9c",
+          gold: "#38bdf8",     // Remapped from yellow to Wolf Ice Blue for legacy compatibility
+          accent: "#38bdf8",   // Primary Wolf Ice Accent
+          silver: "#cbd5e1",   // Metallic Wolf Silver
+          green: "#10b981",    // Emerald Positive Metric
+          red: "#f43f5e",      // Rose Risk / Due Alert
+          muted: "#8b95a5",    // Muted Ash Secondary Text
         },
       },
       fontFamily: {
         mono: ["JetBrains Mono", "SF Mono", "monospace"],
-        sans: ["Inter", "-apple-system", "sans-serif"],
+        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
       },
     },
   },
