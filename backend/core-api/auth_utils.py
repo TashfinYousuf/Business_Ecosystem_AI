@@ -10,12 +10,27 @@ import hashlib
 import hmac
 import json
 import os
+import secrets
 import time
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
 
-SECRET_KEY = os.getenv("JWT_SECRET_KEY", "tradewolf-os-super-secret-production-grade-key-2026")
+_ENVIRONMENT = os.getenv("ENVIRONMENT", "development").strip().lower()
+_SECRET_FROM_ENV = os.getenv("JWT_SECRET_KEY", "").strip()
+
+if _ENVIRONMENT == "production":
+    if len(_SECRET_FROM_ENV) < 32:
+        raise RuntimeError(
+            "CRITICAL SECURITY BLOCK: production requires JWT_SECRET_KEY "
+            "with at least 32 characters; configure a unique random secret."
+        )
+    SECRET_KEY = _SECRET_FROM_ENV
+else:
+    # Local-only fallback: tokens intentionally become invalid after process restart.
+    # Production must always inject a stable, externally managed secret.
+    SECRET_KEY = _SECRET_FROM_ENV or secrets.token_urlsafe(48)
+
 TOKEN_EXPIRY_SECONDS = 86400 * 7  # 7 days
 
 
@@ -39,7 +54,7 @@ def _base64url_decode(data: str) -> bytes:
 
 
 def create_access_token(user_id: str, org_id: str, role: str = "OWNER") -> str:
-    """Creates a deterministic HS256-signed JWT token without heavy external dependencies."""
+    """Creates an HS256-signed JWT token using the configured signing secret."""
     header = {"alg": "HS256", "typ": "JWT"}
     payload = {
         "user_id": user_id,
@@ -59,10 +74,7 @@ def create_access_token(user_id: str, org_id: str, role: str = "OWNER") -> str:
 
 
 def decode_access_token(token: str) -> TokenPayload:
-    """
-    Decodes and validates JWT authenticity and signature.
-    Raises ValueError on token tampering, malformation, or expiry.
-    """
+    """Validates token structure, signature and expiry; raises ValueError on failure."""
     parts = token.split(".")
     if len(parts) != 3:
         raise ValueError("Malformed token format.")
@@ -87,7 +99,3 @@ def decode_access_token(token: str) -> TokenPayload:
         role=payload.get("role", "OWNER"),
         exp=payload["exp"],
     )
-
-# PRODUCTION_SECRET_ENFORCEMENT (SEC-CRYPTO-006)
-if os.getenv("ENVIRONMENT", "development").lower() == "production" and SECRET_KEY == "tradewolf-super-secret-jwt-hmac-key-change-in-production":
-    raise RuntimeError("CRITICAL SECURITY BLOCK: Default JWT SECRET_KEY is forbidden in production environment.")
