@@ -20,32 +20,40 @@ from database_adapter import get_unified_connection
 
 logger = logging.getLogger("AuthMiddleware")
 
-_ENV         = os.getenv("ENVIRONMENT", "development").lower()
-_IS_PROD     = _ENV == "production"
+_ENV         = os.getenv("ENVIRONMENT", "development").strip().lower()
+_IS_PROD     = _ENV in {"production", "staging"}
 
-_DEFAULT_JWT    = "tradewolf-super-secret-system-key-for-jwt-signing-2026"
-_DEFAULT_WORKER = "tw-internal-worker-hmac-2026"
+_KNOWN_WEAK_DEFAULTS = {
+    "tradewolf-super-secret-system-key-for-jwt-signing-2026",
+    "tradewolf-os-super-secret-production-grade-key-2026",
+    "tradewolf-super-secret-jwt-hmac-key-change-in-production",
+    "tw-internal-worker-hmac-2026",
+}
 
-JWT_SECRET_KEY         = os.getenv("JWT_SECRET_KEY", _DEFAULT_JWT)
-INTERNAL_WORKER_SECRET = os.getenv("INTERNAL_WORKER_SECRET", _DEFAULT_WORKER)
-JWT_ALGORITHM          = "HS256"
+_raw_jwt = os.getenv("JWT_SECRET_KEY", "").strip()
+_raw_worker = os.getenv("INTERNAL_WORKER_SECRET", "").strip()
 
-DEFAULT_FALLBACK_ORG_ID = "00000000-0000-0000-0000-000000000001"
-
-# Production guard — refuse to start with fallback secrets (F4 / CWE-798)
 if _IS_PROD:
     _failed = []
-    if JWT_SECRET_KEY == _DEFAULT_JWT:
-        logger.critical("FATAL: JWT_SECRET_KEY is using the insecure default fallback in PRODUCTION.")
+    if len(_raw_jwt) < 32 or _raw_jwt in _KNOWN_WEAK_DEFAULTS:
+        logger.critical("FATAL: JWT_SECRET_KEY is missing, weak, or default in PRODUCTION/STAGING.")
         _failed.append("JWT_SECRET_KEY")
-    if INTERNAL_WORKER_SECRET == _DEFAULT_WORKER:
-        logger.critical("FATAL: INTERNAL_WORKER_SECRET is using the insecure default fallback in PRODUCTION.")
+    if len(_raw_worker) < 32 or _raw_worker in _KNOWN_WEAK_DEFAULTS:
+        logger.critical("FATAL: INTERNAL_WORKER_SECRET is missing, weak, or default in PRODUCTION/STAGING.")
         _failed.append("INTERNAL_WORKER_SECRET")
     if _failed:
         raise RuntimeError(
-            f"SECURITY HALT: Production server refuses to start with default fallback secrets. "
-            f"Set {', '.join(_failed)} environment variables."
+            f"SECURITY HALT: Production/staging server refuses to start without strong secrets. "
+            f"Set {', '.join(_failed)} environment variables (>=32 random chars)."
         )
+    JWT_SECRET_KEY = _raw_jwt
+    INTERNAL_WORKER_SECRET = _raw_worker
+else:
+    JWT_SECRET_KEY = _raw_jwt if (_raw_jwt and _raw_jwt not in _KNOWN_WEAK_DEFAULTS) else secrets.token_urlsafe(48)
+    INTERNAL_WORKER_SECRET = _raw_worker if (_raw_worker and _raw_worker not in _KNOWN_WEAK_DEFAULTS) else secrets.token_urlsafe(48)
+
+JWT_ALGORITHM = "HS256"
+DEFAULT_FALLBACK_ORG_ID = "00000000-0000-0000-0000-000000000001"
 
 
 STRICT_PROTECTED_PREFIXES: Tuple[str, ...] = (
